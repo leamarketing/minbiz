@@ -1805,10 +1805,23 @@
       }
       if (session) setTimeout(function () { go(session); }, 0);
     });
+    /* Rett inn fra Min dag (my.voteapp.eu): engangskoden i #mindag= byttes mot en egen MinBiz-økt.
+       Koden fjernes fra adressen med en gang, så den ikke blir liggende i historikken. */
+    var fraMinDag = (location.hash.match(/[#&]mindag=([^&]+)/) || [])[1];
+    if (fraMinDag) {
+      history.replaceState(null, "", location.pathname + location.search);
+      try {
+        var v = await sb.auth.verifyOtp({ token_hash: decodeURIComponent(fraMinDag), type: "magiclink" });
+        if (v.error) throw v.error;
+      } catch (e) {
+        fraMinDag = "feil";
+      }
+    }
     var r = await sb.auth.getSession();
     if (r.data && r.data.session) await go(r.data.session);
     else if (!started) {
       showLogin();
+      if (fraMinDag === "feil") $("login-msg").textContent = "Vi fikk deg ikke rett inn fra Min dag denne gangen. Logg inn med samme e-post og passord som i Min dag.";
       if (location.hash && /error_description=/.test(location.hash)) {
         var m = decodeURIComponent(((location.hash.match(/error_description=([^&]+)/) || [])[1] || "").replace(/\+/g, " "));
         $("login-msg").textContent = "Innloggingslenken virket ikke (" + m + "). Logg inn med passord, eller be om en ny lenke.";
