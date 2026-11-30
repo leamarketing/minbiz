@@ -1647,6 +1647,20 @@
     el = document.getElementById("to-magic"); if (el) el.onclick = function (e) { e.preventDefault(); setLoginMode("magic"); };
     el = document.getElementById("to-login-back"); if (el) el.onclick = function (e) { e.preventDefault(); setLoginMode("login"); };
   }
+  /* Holder knappen av i 60 sek etter at en lenke er sendt: en ny lenke gjør den forrige ugyldig. */
+  function holdBtn(btn) {
+    var left = 60;
+    btn.disabled = true; btn.textContent = "Vent " + left + " sek";
+    var t = setInterval(function () {
+      left -= 1;
+      if (left <= 0 || loginMode === "login" || loginMode === "signup") {
+        clearInterval(t); btn.disabled = false;
+        btn.textContent = { login: "Logg inn", signup: "Opprett konto", magic: "Send meg en lenke", reset: "Send tilbakesetningslenke" }[loginMode];
+        return;
+      }
+      btn.textContent = "Vent " + left + " sek";
+    }, 1000);
+  }
   function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
 
   async function handleLogin(ev) {
@@ -1687,14 +1701,14 @@
         msg.textContent = "Sender lenke ...";
         var r = await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: redirectUrl() } });
         if (r.error) throw r.error;
-        msg.textContent = "Lenken er sendt til " + email + ". Åpne e-posten og trykk på lenken. Sjekk søppelpost hvis den ikke kommer.";
-        btn.disabled = false; return;
+        msg.textContent = "Lenken er sendt til " + email + ". Bruk bare den nyeste lenken, innen en time. Sjekk søppelpost hvis den ikke kommer.";
+        holdBtn(btn); return;
       } else if (loginMode === "reset") {
         msg.textContent = "Sender lenke ...";
         var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl() });
         if (r.error) throw r.error;
-        msg.textContent = "Vi har sendt en lenke til " + email + " for å sette nytt passord. Sjekk søppelpost.";
-        btn.disabled = false; return;
+        msg.textContent = "Vi har sendt en lenke til " + email + " for å sette nytt passord. Bruk bare den nyeste lenken. Sjekk søppelpost.";
+        holdBtn(btn); return;
       }
     } catch (e) {
       msg.textContent = "Noe gikk galt: " + errText(e) + ". Prøv igjen om litt.";
