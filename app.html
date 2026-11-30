@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src https://xprcbxubejpazmdbpsmy.supabase.co; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>MinBiz-appen: profil, idé og plan</title>
-<meta name="description" content="Logg inn i MinBiz. Fyll inn profil og idé, få en plan med datoer, og følg dagens steg på tavlen.">
+<title>MinBiz: fra hobby til forretningsplan</title>
+<meta name="description" content="Har du en hobby du elsker? Svar på enkle spørsmål i MinBiz, og svarene blir til en forretningsplan med datoer og ett tydelig steg om gangen.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=2026-11-30b">
+<link rel="stylesheet" href="style.css?v=2026-11-30d">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous" defer></script>
 <script src="config.js" defer></script>
-<script src="app.js?v=2026-11-30c" defer></script>
+<script src="app.js?v=2026-11-30d" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Hopp til innholdet</a>
@@ -35,10 +35,25 @@
   <p id="loading" class="muted">Laster MinBiz ...</p>
 
   <!-- Innlogging -->
-  <section id="login" class="view" aria-labelledby="h-login" hidden>
+  <section id="login" class="view" aria-labelledby="h-hero" hidden>
+    <div class="hero">
+      <p class="hero-kicker">MinBiz</p>
+      <h1 id="h-hero">Har du en hobby du elsker?</h1>
+      <p class="hero-lead">Svar på enkle spørsmål om det du liker å holde på med. Når du er ferdig, har du en forretningsplan.</p>
+    </div>
+    <ol class="tanker" aria-label="Det mange tenker, og svaret i MinBiz">
+      <li><span class="tanke">«Jeg er ingen forretningsmann.»</span><span class="whaow">Du starter med det du elsker å holde på med.</span></li>
+      <li><span class="tanke">«En forretningsplan er tung å skrive.»</span><span class="whaow">Her skriver du den mens du forteller om hobbyen din.</span></li>
+      <li><span class="tanke">«Jeg vet ikke hvor jeg skal begynne.»</span><span class="whaow">Ett spørsmål om gangen. Ett lite steg i dag.</span></li>
+    </ol>
+    <ol class="veien" aria-label="Slik blir hobbyen en plan">
+      <li><span class="veien-nr">1</span><b>Hobbyen din</b><span>Det du liker og kan</span></li>
+      <li><span class="veien-nr">2</span><b>Idéen</b><span>Hvem den hjelper</span></li>
+      <li><span class="veien-nr">3</span><b>Forretnings&shy;planen</b><span>Skrevet av svarene dine</span></li>
+    </ol>
     <div class="grid two">
       <div class="card stack">
-        <h1 id="h-login">Logg inn i MinBiz</h1>
+        <h2 id="h-login">Logg inn i MinBiz</h2>
         <p id="login-desc">Logg inn med e-post og passord. Har du konto i Min dag, bruker du samme adresse.</p>
         <form id="login-form" novalidate>
           <div class="field">
@@ -60,7 +75,7 @@
         <p id="login-msg" role="status" aria-live="polite"></p>
       </div>
       <div class="card stack">
-        <h2>Vil du se hvordan det virker først?</h2>
+        <h2>Vil du prøve først?</h2>
         <p>Demoen kjører uten konto. Du kan fylle inn profil og idé, lage en plan og flytte steg på tavlen. Ingenting lagres.</p>
         <p><a class="btn ghost" href="app.html?demo=1">Åpne demo</a></p>
         <p class="muted small">Les om <a href="personvern.html">personvern</a>.</p>
@@ -70,7 +85,7 @@
 
   <!-- Sett nytt passord (vises etter tilbakesetningslenke) -->
   <section id="newpw" class="view" aria-labelledby="h-newpw" hidden>
-    <div class="card stack" style="max-width:28rem;margin:2rem auto">
+    <div class="card stack smal-boks">
       <h1 id="h-newpw">Sett nytt passord</h1>
       <p>Velg et nytt passord for kontoen din.</p>
       <form id="newpw-form" novalidate>
@@ -94,6 +109,7 @@
       <button type="button" data-view="profil">Min profil</button>
       <button type="button" data-view="ide">Min idé</button>
       <button type="button" data-view="plan">Plan</button>
+      <button type="button" data-view="fplan">Forretningsplanen</button>
       <button type="button" data-view="data">Mine data</button>
     </nav>
 
@@ -106,15 +122,24 @@
     <!-- Oversikt -->
     <section class="view stack" id="view-dash" aria-labelledby="h-dash">
       <h2 id="h-dash">Oversikt</h2>
-      <div id="dash-empty" class="card stack" hidden>
-        <h3>Kom i gang</h3>
+      <div id="dash-empty" class="stack" hidden>
+        <div class="hero hero-inne">
+          <h3 class="hero-title">La oss begynne med det du liker best.</h3>
+          <p class="hero-lead">Fortell om hobbyen din. MinBiz gjør svarene om til en forretningsplan, bit for bit.</p>
+          <div class="btnrow"><button type="button" class="btn big" data-goto="profil">Start med hobbyen din</button></div>
+        </div>
+        <div id="fplan-teaser" class="card stack"></div>
+        <details class="card">
+          <summary>Hele veien, steg for steg</summary>
         <ol>
           <li>Fyll inn <button type="button" class="linkish" data-goto="profil">profilen din</button>.</li>
           <li>Beskriv <button type="button" class="linkish" data-goto="ide">idéen din</button>.</li>
           <li>Samle tanker i <button type="button" class="linkish" data-goto="brainstorm">brainstormingen</button>.</li>
           <li>Finn fakta i <button type="button" class="linkish" data-goto="analyse">skrivebordsanalysen</button>.</li>
           <li>Se hvilke <button type="button" class="linkish" data-goto="verktoy">verktøy</button> MinBiz anbefaler, og lag planen.</li>
+          <li>Les <button type="button" class="linkish" data-goto="fplan">forretningsplanen din</button>, og skriv den ut når du vil.</li>
         </ol>
+        </details>
       </div>
       <div id="dash-plan" class="stack" hidden>
         <div class="field" id="plan-pick-wrap" hidden>
@@ -136,6 +161,7 @@
           <p class="muted small">Flytt et steg med knappene på kortet.</p>
           <div class="board" id="board"></div>
         </div>
+        <div id="fplan-teaser2" class="card stack"></div>
         <div class="grid two">
           <div class="card stack">
             <h3>Merkene dine</h3>
@@ -349,6 +375,14 @@
         <p id="plan-exists" class="muted small" hidden>Du har allerede en plan. En ny plan legges ved siden av, og den gamle blir liggende.</p>
         <div class="btnrow"><button type="submit" class="btn" id="plan-btn">Lag planen</button></div>
       </form>
+    </section>
+
+    <!-- Forretningsplanen: settes sammen av svarene i profil, idé, brainstorming, skrivebordsanalyse og plan -->
+    <section class="view stack" id="view-fplan" aria-labelledby="h-fplan" hidden>
+      <h2 id="h-fplan">Forretningsplanen din</h2>
+      <p class="muted">Skrevet av svarene dine. Endrer du et svar, endres planen. Det som står som [Mangler], fyller du inn der lenken viser.</p>
+      <div class="btnrow"><button type="button" class="btn quiet" id="fplan-print">Skriv ut eller lagre som PDF</button></div>
+      <article id="fplan-doc" class="card fplan stack"></article>
     </section>
 
     <!-- Mine data -->
