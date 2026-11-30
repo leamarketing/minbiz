@@ -8,10 +8,10 @@
 <title>MinBiz-appen: profil, idé og plan</title>
 <meta name="description" content="Logg inn i MinBiz. Fyll inn profil og idé, få en plan med datoer, og følg dagens steg på tavlen.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=2026-11-20b">
+<link rel="stylesheet" href="style.css?v=2026-11-30a">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous" defer></script>
 <script src="config.js" defer></script>
-<script src="app.js?v=2026-11-20b" defer></script>
+<script src="app.js?v=2026-11-30a" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Hopp til innholdet</a>
@@ -39,16 +39,24 @@
     <div class="grid two">
       <div class="card stack">
         <h1 id="h-login">Logg inn i MinBiz</h1>
-        <p>Skriv e-postadressen din, så sender vi en innloggingslenke. Ingen passord. Har du konto i Min dag, bruker du samme adresse.</p>
+        <p id="login-desc">Logg inn med e-post og passord. Har du konto i Min dag, bruker du samme adresse.</p>
         <form id="login-form" novalidate>
           <div class="field">
             <label for="email">E-postadresse</label>
             <input type="email" id="email" name="email" autocomplete="email" required inputmode="email">
           </div>
+          <div class="field" id="pw-wrap">
+            <label for="pw" id="pw-label">Passord</label>
+            <input type="password" id="pw" name="pw" autocomplete="current-password" required minlength="6">
+          </div>
           <div class="btnrow">
-            <button type="submit" class="btn" id="login-btn">Send meg en lenke</button>
+            <button type="submit" class="btn" id="login-btn">Logg inn</button>
           </div>
         </form>
+        <p id="login-links" class="small">
+          <a href="#" id="to-signup">Ny bruker? Opprett konto</a><br>
+          <a href="#" id="to-reset">Glemt passord?</a> &middot; <a href="#" id="to-magic">Logg inn med e-postlenke</a>
+        </p>
         <p id="login-msg" role="status" aria-live="polite"></p>
       </div>
       <div class="card stack">
@@ -57,6 +65,24 @@
         <p><a class="btn ghost" href="app.html?demo=1">Åpne demo</a></p>
         <p class="muted small">Les om <a href="personvern.html">personvern</a>.</p>
       </div>
+    </div>
+  </section>
+
+  <!-- Sett nytt passord (vises etter tilbakesetningslenke) -->
+  <section id="newpw" class="view" aria-labelledby="h-newpw" hidden>
+    <div class="card stack" style="max-width:28rem;margin:2rem auto">
+      <h1 id="h-newpw">Sett nytt passord</h1>
+      <p>Velg et nytt passord for kontoen din.</p>
+      <form id="newpw-form" novalidate>
+        <div class="field">
+          <label for="newpw-input">Nytt passord (minst 6 tegn)</label>
+          <input type="password" id="newpw-input" autocomplete="new-password" required minlength="6">
+        </div>
+        <div class="btnrow">
+          <button type="submit" class="btn">Lagre passord</button>
+        </div>
+      </form>
+      <p id="newpw-msg" role="status" aria-live="polite"></p>
     </div>
   </section>
 

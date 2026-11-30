@@ -1609,19 +1609,119 @@
     if (host === "leamarketing.github.io") return "https://leamarketing.github.io/minbiz/app.html";
     return "https://my.bizplanpilot.com/app.html";
   }
-  async function sendLink(ev) {
+  var loginMode = "login";
+  function setLoginMode(mode) {
+    loginMode = mode;
+    var msg = $("login-msg"); msg.textContent = "";
+    var pwWrap = $("pw-wrap"), pwInput = $("pw"), pwLabel = $("pw-label");
+    var btn = $("login-btn"), desc = $("login-desc"), links = $("login-links");
+    if (mode === "login") {
+      desc.textContent = "Logg inn med e-post og passord. Har du konto i Min dag, bruker du samme adresse.";
+      pwWrap.hidden = false; pwInput.required = true; pwInput.autocomplete = "current-password";
+      pwLabel.textContent = "Passord";
+      btn.textContent = "Logg inn";
+      links.innerHTML = '<a href="#" id="to-signup">Ny bruker? Opprett konto</a><br><a href="#" id="to-reset">Glemt passord?</a> &middot; <a href="#" id="to-magic">Logg inn med e-postlenke</a>';
+    } else if (mode === "signup") {
+      desc.textContent = "Opprett en konto med e-post og passord.";
+      pwWrap.hidden = false; pwInput.required = true; pwInput.autocomplete = "new-password";
+      pwLabel.textContent = "Velg et passord (minst 6 tegn)";
+      btn.textContent = "Opprett konto";
+      links.innerHTML = '<a href="#" id="to-login-back">Har du konto? Logg inn</a>';
+    } else if (mode === "magic") {
+      desc.textContent = "Skriv e-postadressen din, så sender vi en innloggingslenke. Ingen passord.";
+      pwWrap.hidden = true; pwInput.required = false;
+      btn.textContent = "Send meg en lenke";
+      links.innerHTML = '<a href="#" id="to-login-back">Logg inn med passord</a>';
+    } else if (mode === "reset") {
+      desc.textContent = "Skriv e-postadressen din, så sender vi en lenke der du kan sette nytt passord.";
+      pwWrap.hidden = true; pwInput.required = false;
+      btn.textContent = "Send tilbakesetningslenke";
+      links.innerHTML = '<a href="#" id="to-login-back">Tilbake til innlogging</a>';
+    }
+    wireLoginLinks();
+  }
+  function wireLoginLinks() {
+    var el;
+    el = document.getElementById("to-signup"); if (el) el.onclick = function (e) { e.preventDefault(); setLoginMode("signup"); };
+    el = document.getElementById("to-reset"); if (el) el.onclick = function (e) { e.preventDefault(); setLoginMode("reset"); };
+    el = document.getElementById("to-magic"); if (el) el.onclick = function (e) { e.preventDefault(); setLoginMode("magic"); };
+    el = document.getElementById("to-login-back"); if (el) el.onclick = function (e) { e.preventDefault(); setLoginMode("login"); };
+  }
+  function validEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+
+  async function handleLogin(ev) {
     ev.preventDefault();
-    var email = $("email").value.trim(), msg = $("login-msg");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = "Skriv en gyldig e-postadresse."; $("email").focus(); return; }
-    var btn = $("login-btn"); btn.disabled = true; msg.textContent = "Sender ...";
+    var email = $("email").value.trim(), pw = $("pw").value, msg = $("login-msg");
+    if (!validEmail(email)) { msg.textContent = "Skriv en gyldig e-postadresse."; $("email").focus(); return; }
+    var btn = $("login-btn"); btn.disabled = true; msg.textContent = "";
+
     try {
-      var r = await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: redirectUrl() } });
-      if (r.error) throw r.error;
-      msg.textContent = "Lenken er sendt til " + email + ". Åpne e-posten og trykk på lenken. Sjekk søppelpost hvis den ikke kommer.";
+      if (loginMode === "login") {
+        if (!pw) { msg.textContent = "Skriv passordet ditt."; $("pw").focus(); btn.disabled = false; return; }
+        msg.textContent = "Logger inn ...";
+        var r = await sb.auth.signInWithPassword({ email: email, password: pw });
+        if (r.error) {
+          if (/invalid.*credentials|invalid.*password/i.test(r.error.message)) {
+            msg.textContent = "Feil e-post eller passord. Prøv igjen, eller bruk \"Glemt passord?\" under.";
+          } else {
+            msg.textContent = "Kunne ikke logge inn: " + errText(r.error);
+          }
+          btn.disabled = false; return;
+        }
+      } else if (loginMode === "signup") {
+        if (!pw || pw.length < 6) { msg.textContent = "Passordet må ha minst 6 tegn."; $("pw").focus(); btn.disabled = false; return; }
+        msg.textContent = "Oppretter konto ...";
+        var r = await sb.auth.signUp({ email: email, password: pw, options: { emailRedirectTo: redirectUrl() } });
+        if (r.error) { msg.textContent = "Kunne ikke opprette konto: " + errText(r.error); btn.disabled = false; return; }
+        if (r.data && r.data.user && r.data.user.identities && r.data.user.identities.length === 0) {
+          msg.textContent = "Det finnes allerede en konto med denne e-posten. Prøv å logge inn, eller bruk \"Glemt passord?\".";
+          btn.disabled = false; return;
+        }
+        if (r.data && r.data.session) {
+          msg.textContent = "Kontoen er opprettet. Du logges inn ...";
+        } else {
+          msg.textContent = "Vi har sendt en bekreftelse til " + email + ". Åpne e-posten og trykk på lenken for å aktivere kontoen. Sjekk søppelpost.";
+        }
+        btn.disabled = false; return;
+      } else if (loginMode === "magic") {
+        msg.textContent = "Sender lenke ...";
+        var r = await sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: redirectUrl() } });
+        if (r.error) throw r.error;
+        msg.textContent = "Lenken er sendt til " + email + ". Åpne e-posten og trykk på lenken. Sjekk søppelpost hvis den ikke kommer.";
+        btn.disabled = false; return;
+      } else if (loginMode === "reset") {
+        msg.textContent = "Sender lenke ...";
+        var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl() });
+        if (r.error) throw r.error;
+        msg.textContent = "Vi har sendt en lenke til " + email + " for å sette nytt passord. Sjekk søppelpost.";
+        btn.disabled = false; return;
+      }
     } catch (e) {
-      msg.textContent = "Kunne ikke sende lenken: " + errText(e) + ". Prøv igjen om litt.";
+      msg.textContent = "Noe gikk galt: " + errText(e) + ". Prøv igjen om litt.";
     }
     btn.disabled = false;
+  }
+
+  async function handleNewPassword(ev) {
+    ev.preventDefault();
+    var pw = $("newpw-input").value, msg = $("newpw-msg");
+    if (!pw || pw.length < 6) { msg.textContent = "Passordet må ha minst 6 tegn."; $("newpw-input").focus(); return; }
+    msg.textContent = "Lagrer ...";
+    try {
+      var r = await sb.auth.updateUser({ password: pw });
+      if (r.error) throw r.error;
+      msg.textContent = "Passordet er lagret. Du sendes til appen ...";
+      $("newpw").hidden = true;
+      var s = await sb.auth.getSession();
+      if (s.data && s.data.session) {
+        var started2 = false;
+        db = supaDb(sb, s.data.session.user.id);
+        $("logout").hidden = false;
+        await startApp(s.data.session.user.email || "Innlogget");
+      }
+    } catch (e) {
+      msg.textContent = "Kunne ikke lagre passordet: " + errText(e);
+    }
   }
 
   function wire() {
@@ -1652,7 +1752,9 @@
     $("plan-pick").addEventListener("change", function () { activePlanId = this.value; $("celebrate").hidden = true; renderDash(); });
     $("export").addEventListener("click", exportData);
     $("delete-all").addEventListener("click", deleteAll);
-    $("login-form").addEventListener("submit", sendLink);
+    $("login-form").addEventListener("submit", handleLogin);
+    wireLoginLinks();
+    if ($("newpw-form")) $("newpw-form").addEventListener("submit", handleNewPassword);
     wireInspiration();
     $("logout").addEventListener("click", async function () { try { await sb.auth.signOut(); } catch (e) { /* uansett */ } location.href = "app.html"; });
   }
@@ -1681,14 +1783,21 @@
       catch (e) { $("loading").hidden = false; $("loading").textContent = "Kunne ikke hente dataene dine: " + errText(e); $("app").hidden = true; }
       if (location.hash && /access_token|error/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
     }
-    sb.auth.onAuthStateChange(function (_ev, session) { if (session) setTimeout(function () { go(session); }, 0); });
+    sb.auth.onAuthStateChange(function (_ev, session) {
+      if (_ev === "PASSWORD_RECOVERY" && session) {
+        $("loading").hidden = true; $("login").hidden = true; $("app").hidden = true;
+        $("newpw").hidden = false;
+        return;
+      }
+      if (session) setTimeout(function () { go(session); }, 0);
+    });
     var r = await sb.auth.getSession();
     if (r.data && r.data.session) await go(r.data.session);
     else if (!started) {
       showLogin();
       if (location.hash && /error_description=/.test(location.hash)) {
         var m = decodeURIComponent(((location.hash.match(/error_description=([^&]+)/) || [])[1] || "").replace(/\+/g, " "));
-        $("login-msg").textContent = "Innloggingslenken virket ikke (" + m + "). Be om en ny lenke.";
+        $("login-msg").textContent = "Innloggingslenken virket ikke (" + m + "). Logg inn med passord, eller be om en ny lenke.";
       }
     }
   }
