@@ -281,6 +281,7 @@
     if (view === "brainstorm") renderBrainstorm();
     if (view === "analyse") renderAnalyse();
     if (view === "verktoy") renderTools();
+    if (view === "fplan") renderFplan();
     renderFlow();
     var hd = document.querySelector("#view-" + view + " h2");
     if (hd) { hd.setAttribute("tabindex", "-1"); hd.focus(); }
@@ -601,6 +602,7 @@
     })));
   }
   function renderDash() {
+    renderFplanTeaser();
     var plan = activePlan();
     $("dash-empty").hidden = !!plan;
     $("dash-plan").hidden = !plan;
@@ -1070,7 +1072,7 @@
   function localSet(k, v) { if (DEMO) MEM[k] = v; else store(k, v); }
 
   var PROFILE_Q = [
-    { f: "interests", type: "text", q: "Hva gjør du helst en ledig lørdag?", hint: "Skriv det som faller deg inn, gjerne flere ting med komma mellom. Svarene blir til interessene dine." },
+    { f: "interests", type: "text", q: "Har du en hobby du elsker å holde på med?", hint: "Skriv det du gjerne bruker fritiden på, gjerne flere ting med komma mellom. Det er her forretningsplanen din begynner." },
     { f: "skills", type: "area", q: "Hva spør folk deg ofte om hjelp til?", hint: "Det sier ofte noe om hva du er god på. Svaret havner under Ferdigheter." },
     { f: "has_already", type: "area", q: "Hva har du fra før som kan komme til nytte?", hint: "Utstyr, et lokale, en bil, et nettverk, kunder eller erfaring fra en jobb." },
     { f: "ambitions", type: "area", q: "Hva drømmer du om å få til? Stort eller lite.", hint: "Det kan være en ekstra inntekt, mer frihet eller noe du har lyst til å skape." },
@@ -1206,6 +1208,7 @@
       box.appendChild(h("p", null, ["Idékortet ved siden av viser det du har skrevet. Det som står som [Mangler], kan du fylle inn når du vil."]));
       box.appendChild(h("div", { class: "btnrow" }, [
         h("button", { type: "button", class: "btn", "data-goto": "brainstorm" }, ["Neste: brainstorming"]),
+        h("button", { type: "button", class: "btn quiet", "data-goto": "fplan" }, ["Se forretningsplanen så langt"]),
         h("button", { type: "button", class: "btn quiet", onclick: function () { localSet(GUIDE[w].key, "0"); renderGuide(w, true); } }, ["Gå gjennom spørsmålene igjen"])
       ]));
     }
@@ -1563,6 +1566,78 @@
     $("profile-form").addEventListener("input", function () { renderMirror("profil-mirror", false); });
   }
 
+
+  /* ---------- Forretningsplanen ----------
+     Settes sammen av svarene i profil, idé, brainstorming, skrivebordsanalyse og plan. Kapitlene følger vanlige
+     norske maler (sammendrag, forretningsidé, kunder, marked og konkurrenter, pris og økonomi, regler, ressurser,
+     muligheter og risiko, mål, handlingsplan). Ingenting finnes på: tomme svar står som [Mangler]. */
+  var KIND_TEXT = { ekstra_inntekt: "en ekstra inntekt ved siden av", bedrift: "en egen bedrift", imperium: "noe stort, bygget over tid", ide: "en idé som tar form" };
+  function txt(v) { return missing(v) ? "" : String(v).trim(); }
+  function sentence(v) { var t = txt(v); return t && !/[.!?]$/.test(t) ? t + "." : t; }
+  function cards(k) { var i = idea(); var b = i && i.brainstorm && i.brainstorm.cards; return (b || []).filter(function (c) { return c.q === k && txt(c.text); }); }
+  function finds(k) { var i = idea(); var a = i && i.desk_analysis && i.desk_analysis.areas; return ((a && a[k]) || []).filter(function (f) { return txt(f.text); }); }
+  function fplanChapters() {
+    var pr = S.profile || {}, i = idea() || {}, plan = activePlan();
+    var interestsList = (pr.interests || []).filter(function (x) { return txt(x); });
+    var steps = plan ? stepsOf(plan.id) : [];
+    var sum = "";
+    if (txt(i.title)) {
+      sum = txt(i.title) + " er " + (KIND_TEXT[i.kind] || "en idé") + ".";
+      if (txt(i.description)) sum += " " + sentence(i.description);
+      if (txt(i.audience)) sum += " Målgruppen: " + sentence(i.audience);
+      if (interestsList.length) sum += " Det bygger på det jeg liker å holde på med: " + interestsList.join(", ") + ".";
+    }
+    return [
+      { t: "Sammendrag", go: "ide", rows: [["", sum]] },
+      { t: "Hvem står bak", go: "profil", rows: [["Hobby og interesser", interestsList.join(", ")], ["Det jeg er god på", txt(pr.skills)], ["Det jeg har fra før", txt(pr.has_already)], ["Tid per uke", pr.hours_per_week != null && pr.hours_per_week !== "" ? pr.hours_per_week + " timer" : ""]] },
+      { t: "Forretningsidéen", go: "ide", rows: [["Navn", txt(i.title)], ["Hva jeg vil lage, gjøre eller tilby", txt(i.description)], ["Løftet til kunden", txt(i.promise)]] },
+      { t: "Kundene", go: "ide", rows: [["Hvem det er for", txt(i.audience)]], list: cards("hvem").map(function (c) { return c.text; }), list2: finds("malgruppe") },
+      { t: "Marked og konkurrenter", go: "analyse", rows: [], list2: finds("marked").concat(finds("konkurrenter")) },
+      { t: "Pris og økonomi", go: "analyse", rows: [], list2: finds("pris"), note: "Et budsjett med inntekter og kostnader er ikke en del av MinBiz ennå. Skriv inn tallene selv når du har dem." },
+      { t: "Regler og registrering", go: "analyse", rows: [], list2: finds("regler") },
+      { t: "Muligheter og risiko", go: "brainstorm", rows: [], list: cards("muligheter").concat(cards("vinkler")).map(function (c) { return "Mulighet: " + c.text; }).concat(cards("risiko").map(function (c) { return "Risiko: " + c.text; })) },
+      { t: "Mål", go: "ide", rows: [["Slik vet jeg at jeg har lykkes", txt(i.goal)], ["Det jeg drømmer om", txt(pr.ambitions)]] },
+      { t: "Handlingsplan", go: "plan", rows: [], steps: steps }
+    ];
+  }
+  function chapterFilled(c) {
+    return c.rows.some(function (r) { return !!r[1]; }) || !!(c.list && c.list.length) || !!(c.list2 && c.list2.length) || !!(c.steps && c.steps.length);
+  }
+  function fplanScore() { var ch = fplanChapters(); return { done: ch.filter(chapterFilled).length, total: ch.length }; }
+  function renderFplan() {
+    var doc = $("fplan-doc"); doc.textContent = "";
+    var i = idea() || {}, sc = fplanScore();
+    doc.appendChild(h("h3", { class: "fplan-title" }, [txt(i.title) ? "Forretningsplan: " + txt(i.title) : "Forretningsplan"]));
+    doc.appendChild(h("p", { class: "small muted" }, ["Laget i MinBiz " + fmtDate(today()) + " · " + sc.done + " av " + sc.total + " kapitler har innhold. MinBiz er et planleggingsverktøy og gir ikke investerings-, skatte- eller juridiske råd."]));
+    fplanChapters().forEach(function (c, n) {
+      var sec = h("section", { class: "fplan-ch" }, [h("h4", null, [(n + 1) + ". " + c.t])]);
+      var filled = chapterFilled(c);
+      c.rows.forEach(function (r) {
+        if (r[0]) sec.appendChild(h("p", { class: "fplan-lbl" }, [r[0]]));
+        sec.appendChild(r[1] ? h("p", null, [r[1]]) : h("p", { class: "missing" }, ["[Mangler]"]));
+      });
+      if (c.list && c.list.length) sec.appendChild(h("ul", null, c.list.map(function (t) { return h("li", null, [t]); })));
+      if (c.list2 && c.list2.length) sec.appendChild(h("ul", null, c.list2.map(function (f) {
+        return h("li", null, [f.text, " ", isUrl(f.url) ? h("a", { href: f.url, target: "_blank", rel: "noopener" }, ["(kilde)"]) : h("span", { class: "tag trad" }, ["Antakelse"])]);
+      })));
+      if (c.steps && c.steps.length) sec.appendChild(h("ol", null, c.steps.map(function (s) { return h("li", null, [s.title, " ", h("span", { class: "muted small" }, [fmtDate(s.due_date) + (s.status === "gjort" ? ", gjort" : "")])]); })));
+      if (!filled && !c.rows.length) sec.appendChild(h("p", { class: "missing" }, ["[Mangler]"]));
+      if (c.note) sec.appendChild(h("p", { class: "small muted" }, [c.note]));
+      if (!filled) sec.appendChild(h("p", { class: "small fplan-go" }, [h("button", { type: "button", class: "linkish", "data-goto": c.go }, ["Fyll inn dette"])]));
+      doc.appendChild(sec);
+    });
+  }
+  function renderFplanTeaser() {
+    var sc = fplanScore(), pct = Math.round(sc.done / sc.total * 100);
+    ["fplan-teaser", "fplan-teaser2"].forEach(function (id) {
+      var box = $(id); if (!box) return; box.textContent = "";
+      box.appendChild(h("h3", null, ["Forretningsplanen din"]));
+      box.appendChild(h("p", null, [sc.done ? sc.done + " av " + sc.total + " kapitler er allerede skrevet, av svarene dine." : "Den skriver seg selv mens du svarer. Ingen kapitler ennå."]));
+      box.appendChild(h("progress", { max: "100", value: String(pct), "aria-label": "Forretningsplanen: " + pct + " prosent" }));
+      box.appendChild(h("div", { class: "btnrow" }, [h("button", { type: "button", class: "btn quiet", "data-goto": "fplan" }, ["Les forretningsplanen"])]));
+    });
+  }
+
   /* ---------- Mine data ---------- */
   async function exportData() {
     try {
@@ -1765,6 +1840,7 @@
     $("start_date").addEventListener("change", renderPreview);
     $("plan-pick").addEventListener("change", function () { activePlanId = this.value; $("celebrate").hidden = true; renderDash(); });
     $("export").addEventListener("click", exportData);
+    $("fplan-print").addEventListener("click", function () { window.print(); });
     $("delete-all").addEventListener("click", deleteAll);
     $("login-form").addEventListener("submit", handleLogin);
     wireLoginLinks();
