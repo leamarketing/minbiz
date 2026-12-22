@@ -876,7 +876,32 @@
   function isUrl(u) { return /^https?:\/\/[^\s]+\.[^\s]+/i.test(String(u || "").trim()); }
   function investigated(k) { var i = idea(); return !!i && i.desk_analysis.areas[k].some(function (f) { return isUrl(f.url); }); }
   function keyword() { var a = idea().desk_analysis; return (a.keyword && String(a.keyword).trim()) || idea().title; }
-  function place() { var a = idea().desk_analysis; return (a.place && String(a.place).trim()) || ""; }
+  function place() { var a = idea().desk_analysis; var p = (a.place && String(a.place).trim()) || ""; if (p) return p; try { return localStorage.getItem("minbiz-sted") || ""; } catch (e) { return ""; } }
+  /* Stedssøk i hele Norge (Kartverkets åpne stedsnavn) som forslag i Område-feltet. */
+  var stedTimer = null, stedSeq = 0;
+  function stedForslag() {
+    var q = $("an-place").value.trim();
+    try { if (q) localStorage.setItem("minbiz-sted", q.slice(0, 60)); } catch (e) { /* uansett */ }
+    clearTimeout(stedTimer);
+    if (q.length < 2) return;
+    stedTimer = setTimeout(function () {
+      var my = ++stedSeq;
+      fetch("https://ws.geonorge.no/stedsnavn/v1/sted?sok=" + encodeURIComponent(q + "*") + "&treffPerSide=40&utkoordsys=4258")
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (my !== stedSeq) return;
+          var ok = { By: 1, Tettsted: 1, Tettsteddel: 1, Grend: 1, Bygd: 1, Bydel: 1, Kommune: 1, Tettbebyggelse: 1 }, sett = {}, dl = $("an-place-list");
+          dl.textContent = "";
+          (d.navn || []).forEach(function (n) {
+            if (!ok[n.navneobjekttype] || !n.stedsnavn || !n.stedsnavn[0]) return;
+            var kom = n.kommuner && n.kommuner[0] ? String(n.kommuner[0].kommunenavn).split(" - ")[0] : "";
+            var navn = n.stedsnavn[0]["skrivemåte"], v = kom && kom !== navn ? navn + ", " + kom : navn;
+            if (sett[v] || Object.keys(sett).length >= 10) return;
+            sett[v] = 1; var o = document.createElement("option"); o.value = v; dl.appendChild(o);
+          });
+        }).catch(function () { /* uten forslag kan man fortsatt skrive fritt */ });
+    }, 350);
+  }
   function areaState(k) {
     var f = idea().desk_analysis.areas[k];
     if (f.some(function (x) { return isUrl(x.url); })) return ["ok", "Undersøkt med kilde"];
@@ -1835,6 +1860,7 @@
     $("an-skip").addEventListener("click", function () { finishAnalyse(true); });
     $("an-keyword").addEventListener("input", renderAreasKeepFocus);
     $("an-place").addEventListener("input", renderAreasKeepFocus);
+    $("an-place").addEventListener("input", stedForslag);
     $("an-keyword").addEventListener("change", saveSearchTerms);
     $("an-place").addEventListener("change", saveSearchTerms);
     $("start_date").addEventListener("change", renderPreview);

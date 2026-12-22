@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src https://xprcbxubejpazmdbpsmy.supabase.co; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src https://xprcbxubejpazmdbpsmy.supabase.co https://ws.geonorge.no; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>MinBiz: fra hobby til forretningsplan</title>
 <meta name="description" content="Har du en hobby du elsker? Svar på enkle spørsmål i MinBiz, og svarene blir til en forretningsplan med datoer og ett tydelig steg om gangen.">
@@ -335,8 +335,8 @@
             <input type="text" id="an-keyword" maxlength="80" autocomplete="off">
           </div>
           <div class="field">
-            <label for="an-place">Område <span class="hint">Valgfritt, for eksempel kommunen din.</span></label>
-            <input type="text" id="an-place" maxlength="60" autocomplete="off">
+            <label for="an-place">Område <span class="hint">Søk i hele Norge. Vi husker valget til neste gang.</span></label>
+            <input type="text" id="an-place" maxlength="60" autocomplete="off" list="an-place-list" placeholder="Begynn å skrive, for eksempel Rotsundelv"><datalist id="an-place-list"></datalist>
           </div>
         </div>
         <div id="an-areas" class="stack"></div>
